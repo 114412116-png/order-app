@@ -1,0 +1,427 @@
+
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>班級午餐訂餐系統</title>
+
+    <style>
+        body {
+            font-family: Arial, "Microsoft JhengHei", sans-serif;
+            background-color: #f2f5f9;
+            margin: 0;
+            padding: 25px;
+        }
+
+        .container {
+            max-width: 750px;
+            margin: auto;
+            background: white;
+            padding: 25px;
+            border-radius: 12px;
+            box-shadow: 0 3px 12px #ccc;
+        }
+
+        h1, h2 {
+            text-align: center;
+            color: #2c3e50;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin: 15px 0 25px;
+        }
+
+        th, td {
+            border: 1px solid #ddd;
+            padding: 12px;
+            text-align: center;
+        }
+
+        th {
+            background-color: #3498db;
+            color: white;
+        }
+
+        tr:nth-child(even) {
+            background-color: #f2f7fc;
+        }
+
+        .input-area {
+            background: #eef6fc;
+            padding: 20px;
+            border-radius: 8px;
+            margin-bottom: 20px;
+        }
+
+        label {
+            display: block;
+            margin-top: 12px;
+        }
+
+        input {
+            width: 100%;
+            padding: 10px;
+            margin-top: 6px;
+            box-sizing: border-box;
+            border: 1px solid #bbb;
+            border-radius: 5px;
+        }
+
+        button {
+            width: 100%;
+            padding: 12px;
+            margin-top: 15px;
+            border: none;
+            border-radius: 5px;
+            background: #3498db;
+            color: white;
+            font-size: 16px;
+            cursor: pointer;
+        }
+
+        button:hover {
+            background: #217dbb;
+        }
+
+        .finish {
+            background: #27ae60;
+        }
+
+        .finish:hover {
+            background: #219150;
+        }
+
+        #message {
+            text-align: center;
+            font-weight: bold;
+            margin-top: 15px;
+            color: #e67e22;
+        }
+
+        .summary {
+            background: #eafaf1;
+            padding: 18px;
+            border-radius: 8px;
+            line-height: 2;
+            font-size: 18px;
+        }
+
+        .hidden {
+            display: none;
+        }
+    </style>
+</head>
+
+<body>
+
+<div class="container">
+
+    <h1>🍱 班級午餐訂餐系統</h1>
+
+    <!-- 菜單 -->
+    <h2>一、今日菜單</h2>
+
+    <table>
+        <thead>
+            <tr>
+                <th>餐點編號</th>
+                <th>餐點名稱</th>
+                <th>價格</th>
+            </tr>
+        </thead>
+        <tbody id="menuTable"></tbody>
+    </table>
+
+    <!-- 訂餐輸入 -->
+    <h2>二、訂餐登記</h2>
+
+    <div class="input-area" id="orderArea">
+
+        <label>學生座號（1～50，輸入0結束）</label>
+        <input type="number" id="seat" min="0" max="50"
+               placeholder="請輸入座號">
+
+        <label>餐點編號（1～5）</label>
+        <input type="number" id="food" min="1" max="5"
+               placeholder="請輸入餐點編號">
+
+        <button onclick="addOrder()">確認訂餐</button>
+
+        <p id="message">請輸入座號及餐點編號</p>
+
+    </div>
+
+    <!-- 訂餐紀錄 -->
+    <h2>三、訂餐紀錄</h2>
+
+    <table>
+        <thead>
+            <tr>
+                <th>訂餐筆數</th>
+                <th>座號</th>
+                <th>餐點名稱</th>
+                <th>金額</th>
+            </tr>
+        </thead>
+        <tbody id="orderTable"></tbody>
+    </table>
+
+    <!-- 結算 -->
+    <h2>四、結算報表</h2>
+
+    <button class="finish" onclick="finishOrder()">
+        結束訂餐並產生報表
+    </button>
+
+    <div id="report" class="hidden">
+
+        <table>
+            <thead>
+                <tr>
+                    <th>餐點名稱</th>
+                    <th>單價</th>
+                    <th>訂購數量</th>
+                    <th>小計</th>
+                </tr>
+            </thead>
+
+            <tbody id="reportTable"></tbody>
+        </table>
+
+        <div class="summary">
+            <div>總訂餐筆數：<span id="totalCount">0</span> 筆</div>
+            <div>全班總金額：$<span id="totalMoney">0</span></div>
+        </div>
+
+    </div>
+
+</div>
+
+<script>
+
+// ==============================
+// 1. 菜單資料
+// ==============================
+
+const menu = [
+    { id: 1, name: "排骨便當", price: 80, count: 0 },
+    { id: 2, name: "雞腿便當", price: 85, count: 0 },
+    { id: 3, name: "素食便當", price: 70, count: 0 },
+    { id: 4, name: "滷肉飯", price: 55, count: 0 },
+    { id: 5, name: "貢丸湯", price: 20, count: 0 }
+];
+
+// 訂餐紀錄
+let orders = [];
+
+// 總金額
+let totalMoney = 0;
+
+// 訂餐狀態
+let isFinished = false;
+
+
+// ==============================
+// 2. 顯示菜單
+// ==============================
+
+function showMenu() {
+
+    const table = document.getElementById("menuTable");
+
+    menu.forEach(item => {
+
+        table.innerHTML += `
+            <tr>
+                <td>${item.id}</td>
+                <td>${item.name}</td>
+                <td>$${item.price}</td>
+            </tr>
+        `;
+
+    });
+
+}
+
+
+// ==============================
+// 3. 新增訂單
+// ==============================
+
+function addOrder() {
+
+    if (isFinished) {
+        return;
+    }
+
+    const seatInput = document.getElementById("seat");
+    const foodInput = document.getElementById("food");
+    const message = document.getElementById("message");
+
+    // 取得輸入資料
+    const seat = Number(seatInput.value);
+    const foodId = Number(foodInput.value);
+
+    // 驗證座號
+    if (
+        seatInput.value.trim() === "" ||
+        !Number.isInteger(seat) ||
+        seat < 0 ||
+        seat > 50
+    ) {
+
+        message.textContent = "座號錯誤，請輸入0～50！";
+        seatInput.focus();
+        return;
+
+    }
+
+    // 座號0代表結束
+    if (seat === 0) {
+
+        finishOrder();
+        return;
+
+    }
+
+    // 驗證餐點編號
+    if (
+        foodInput.value.trim() === "" ||
+        !Number.isInteger(foodId) ||
+        foodId < 1 ||
+        foodId > menu.length
+    ) {
+
+        message.textContent = "餐點編號錯誤，請輸入1～5！";
+        foodInput.focus();
+        return;
+
+    }
+
+    // 找出餐點
+    const item = menu.find(
+        food => food.id === foodId
+    );
+
+    // 建立訂單
+    const order = {
+        seat: seat,
+        food: item.name,
+        price: item.price
+    };
+
+    // 儲存訂單
+    orders.push(order);
+
+    // 更新餐點數量
+    item.count++;
+
+    // 更新總金額
+    totalMoney += item.price;
+
+    // 顯示訂餐紀錄
+    showOrders();
+
+    // 顯示成功訊息
+    message.textContent =
+        `座號 ${seat} 已成功訂購 ${item.name}！`;
+
+    // 清空輸入欄位
+    seatInput.value = "";
+    foodInput.value = "";
+
+    seatInput.focus();
+
+}
+
+
+// ==============================
+// 4. 顯示訂餐紀錄
+// ==============================
+
+function showOrders() {
+
+    const table = document.getElementById("orderTable");
+
+    table.innerHTML = "";
+
+    orders.forEach((order, index) => {
+
+        table.innerHTML += `
+            <tr>
+                <td>${index + 1}</td>
+                <td>${order.seat}</td>
+                <td>${order.food}</td>
+                <td>$${order.price}</td>
+            </tr>
+        `;
+
+    });
+
+}
+
+
+// ==============================
+// 5. 結束訂餐及產生報表
+// ==============================
+
+function finishOrder() {
+
+    if (isFinished) {
+        return;
+    }
+
+    isFinished = true;
+
+    // 隱藏訂餐區
+    document.getElementById("orderArea")
+        .classList.add("hidden");
+
+    // 顯示報表
+    document.getElementById("report")
+        .classList.remove("hidden");
+
+    const table = document.getElementById("reportTable");
+
+    table.innerHTML = "";
+
+    // 逐項計算小計
+    menu.forEach(item => {
+
+        const subtotal = item.count * item.price;
+
+        table.innerHTML += `
+            <tr>
+                <td>${item.name}</td>
+                <td>$${item.price}</td>
+                <td>${item.count}</td>
+                <td>$${subtotal}</td>
+            </tr>
+        `;
+
+    });
+
+    // 顯示總訂餐筆數
+    document.getElementById("totalCount")
+        .textContent = orders.length;
+
+    // 顯示全班總金額
+    document.getElementById("totalMoney")
+        .textContent = totalMoney;
+
+}
+
+
+// ==============================
+// 6. 系統啟動
+// ==============================
+
+showMenu();
+
+</script>
+
+</body>
+</html>
